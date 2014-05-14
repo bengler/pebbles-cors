@@ -24,7 +24,7 @@ module Pebbles
     def call(env)
       request = CorsRequest.new(env)
 
-      return @app.call(env) unless request.cors?
+      return @app.call(env.merge('HTTP_VARY' => 'Origin')) unless request.cors?
 
       allowed = trusted_origin?(request)
 

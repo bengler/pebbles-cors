@@ -24,16 +24,19 @@ module Pebbles
     def call(env)
       request = CorsRequest.new(env)
 
-      return @app.call(env.merge('HTTP_VARY' => 'Origin')) unless request.cors?
+      unless request.cors?
+        status, headers, body = @app.call(env)
+        headers['Vary'] = include_origin(headers['Vary'])
+        [status, headers, body]
+      end
 
       allowed = trusted_origin?(request)
 
-      cors_headers = {'Vary' => 'Origin'}
+      cors_headers = {}
       if allowed
         cors_headers['Access-Control-Allow-Origin'] = request.origin
         cors_headers['Access-Control-Expose-Headers'] = ''
         cors_headers['Access-Control-Allow-Credentials'] = 'true'
-        cors_headers['Vary'] = 'Origin'
       end
       if request.preflight?
         if allowed
@@ -43,14 +46,27 @@ module Pebbles
           cors_headers['Access-Control-Allow-Methods'] = request.access_control_request_method if request.access_control_request_method
         end
         # Always return empty body when responding to preflighted requests
+        cors_headers['Vary'] = 'Origin'
         [200, cors_headers, []]
       else
         status, headers, body = @app.call(env)
+        headers['Vary'] = include_origin(headers['Vary'])
         [status, cors_headers.merge(headers), body]
       end
     end
 
     private
+
+    def include_origin(value)
+      case value.to_s
+      when /\bOrigin\b/
+        value
+      when ''
+        'Origin'
+      else
+        "#{value},Origin"
+      end
+    end
 
     def memcached
       @memcached ||= ($memcached || Dalli::Client.new)

@@ -27,7 +27,7 @@ module Pebbles
       unless request.cors?
         status, headers, body = @app.call(env)
         headers['Vary'] = include_origin(headers['Vary'])
-        [status, headers, body]
+        return [status, headers, body]
       end
 
       allowed = trusted_origin?(request)

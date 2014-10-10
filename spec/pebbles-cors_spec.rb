@@ -111,7 +111,7 @@ describe Pebbles::Cors do
 
       _, headers, body = Pebbles::Cors.new(app).call(request)
 
-      headers['Access-Control-Allow-Credentials'].should be_true
+      headers['Access-Control-Allow-Credentials'].should be_truthy
       headers.should include 'Access-Control-Max-Age'
       headers['Access-Control-Allow-Methods'].should eq request_method
       headers['Vary'].should eq 'Origin'

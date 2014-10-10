@@ -105,7 +105,12 @@ module Pebbles
 
     # The host part of the origin header (excluding port)
     def origin_host
-      URI.parse(origin).host
+      begin
+        URI.parse(origin).host
+      rescue URI::InvalidURIError => ex
+        defined?(LOGGER) &&
+          LOGGER.error "Invalid ORIGIN=#{origin} for ip=#{env['HTTP_X_REAL_IP']}, uri=#{env['REQUEST_URI']}, ua=#{env['HTTP_USER_AGENT']}"
+      end
     end
 
     # Is it a CORS request at all?

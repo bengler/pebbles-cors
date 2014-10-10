@@ -107,7 +107,7 @@ module Pebbles
     def origin_host
       begin
         URI.parse(origin).host
-      rescue URI::InvalidURIError
+      rescue
         LOGGER.error "Invalid ORIGIN=#{origin} for ip=#{env['HTTP_X_REAL_IP']}, uri=#{env['REQUEST_URI']}, ua=#{env['HTTP_USER_AGENT']}" if defined?(LOGGER)
       end
     end

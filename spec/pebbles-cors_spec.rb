@@ -67,6 +67,24 @@ describe Pebbles::Cors do
       body.should eq protected_data
     end
 
+    it 'Ignores requests with invalid "Origin" header' do
+
+      app = lambda do |env|
+        [200, {}, protected_data]
+      end
+
+      request = Rack::MockRequest.env_for 'http://host-domain.dev/some/resource',
+                                          'HTTP_ORIGIN' => 'mhtml://'
+
+      Pebblebed::Http.should_not_receive(:get)
+
+      Pebbles::Cors.new(app).call(request)
+
+      _, headers, body = Pebbles::Cors.new(app).call(request)
+      headers.should_not include 'Access-Control-Allow-Origin'
+      body.should eq protected_data
+    end
+
     it 'Will not trust an origin if checkpoint returns an error' do
 
       app = lambda do |env|

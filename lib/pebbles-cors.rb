@@ -100,16 +100,21 @@ module Pebbles
     # An `origin` is a combination of scheme, host and port, no path data or query string will be provided
     # https://wiki.mozilla.org/Security/Origin#Origin_header_format
     def origin
-      env['HTTP_ORIGIN'] || env['HTTP_X_ORIGIN']
+      origin_header = env['HTTP_ORIGIN'] || env['HTTP_X_ORIGIN']
+      if origin_header
+        begin
+          URI.parse(origin_header)
+          origin_header
+        rescue
+          LOGGER.debug "Invalid ORIGIN=#{origin} for ip=#{env['HTTP_X_REAL_IP']}, uri=#{env['REQUEST_URI']}, ua=#{env['HTTP_USER_AGENT']}" if defined?(LOGGER)
+          false
+        end
+      end
     end
 
     # The host part of the origin header (excluding port)
     def origin_host
-      begin
-        URI.parse(origin).host
-      rescue
-        LOGGER.error "Invalid ORIGIN=#{origin} for ip=#{env['HTTP_X_REAL_IP']}, uri=#{env['REQUEST_URI']}, ua=#{env['HTTP_USER_AGENT']}" if defined?(LOGGER)
-      end
+      URI.parse(origin).host
     end
 
     # Is it a CORS request at all?

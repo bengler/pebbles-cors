@@ -1,32 +1,12 @@
 require 'spec_helper'
 require "rack/test"
-require "pebbles-cors"
+require "amedia-cors"
 require "ostruct"
 
-describe Pebbles::Cors do
+describe Amedia::Cors do
   include Rack::Test::Methods
 
   describe "Request handling" do
-    let(:trusted_response) {
-      OpenStruct.new({
-                       body: {
-                         allowed: true
-                       }.to_json
-                     })
-    }
-    let(:distrusted_response) {
-      OpenStruct.new({
-                       body: {
-                         allowed: false
-                       }.to_json
-                     })
-    }
-    before(:each) do
-      Pebblebed.config do
-        host "checkpoint.dev"
-        service :checkpoint
-      end
-    end
 
     let(:protected_data) {
       '{"chunky": "bacon"}'
@@ -40,9 +20,9 @@ describe Pebbles::Cors do
       request = Rack::MockRequest.env_for "http://server-domain.dev/some/resource",
                                           'HTTP_ORIGIN' => "http://client-domain.com"
 
-      Pebblebed::Http.should_receive(:get).once.and_return trusted_response
+      Amedia::Publication.should_receive(:find_by_domain).once.and_return(true)
 
-      _, headers, body = Pebbles::Cors.new(app).call(request)
+      _, headers, body = Amedia::Cors.new(app).call(request)
 
       headers['Access-Control-Allow-Origin'].should eq "http://client-domain.com"
       headers['Vary'].should eq 'Origin'
@@ -58,11 +38,9 @@ describe Pebbles::Cors do
 
       request = Rack::MockRequest.env_for("http://host-domain.dev/some/resource")
 
-      Pebblebed::Http.should_not_receive(:get)
+      Amedia::Cors.new(app).call(request)
 
-      Pebbles::Cors.new(app).call(request)
-
-      _, headers, body = Pebbles::Cors.new(app).call(request)
+      _, headers, body = Amedia::Cors.new(app).call(request)
       headers.should_not include 'Access-Control-Allow-Origin'
       body.should eq protected_data
     end
@@ -76,16 +54,14 @@ describe Pebbles::Cors do
       request = Rack::MockRequest.env_for 'http://host-domain.dev/some/resource',
                                           'HTTP_ORIGIN' => 'mhtml://'
 
-      Pebblebed::Http.should_not_receive(:get)
+      Amedia::Cors.new(app).call(request)
 
-      Pebbles::Cors.new(app).call(request)
-
-      _, headers, body = Pebbles::Cors.new(app).call(request)
+      _, headers, body = Amedia::Cors.new(app).call(request)
       headers.should_not include 'Access-Control-Allow-Origin'
       body.should eq protected_data
     end
 
-    it 'Will not trust an origin if checkpoint returns an error' do
+    it 'Will not trust an origin if Gaia does not return a publication' do
 
       app = lambda do |env|
         [200, {}, protected_data]
@@ -94,9 +70,9 @@ describe Pebbles::Cors do
       request = Rack::MockRequest.env_for "http://server-domain.dev/some/resource",
                                             'HTTP_ORIGIN' => "http://client-domain.com"
 
-      Pebblebed::Http.should_receive(:get).once.and_raise
+      Amedia::Publication.should_receive(:find_by_domain).once.and_return(nil)
 
-      _, headers, body = Pebbles::Cors.new(app).call(request)
+      _, headers, body = Amedia::Cors.new(app).call(request)
 
       headers.should_not include 'Access-Control-Allow-Origin'
       headers.should_not include 'Access-Control-Allow-Credentials'
@@ -122,12 +98,12 @@ describe Pebbles::Cors do
                                           'HTTP_ACCESS_CONTROL_REQUEST_METHOD' => request_method,
                                           'HTTP_ACCESS_CONTROL_REQUEST_HEADERS' => request_headers
 
-      Pebblebed::Http.should_receive(:get).once.and_return trusted_response
-
       # Will not call the app on preflighted requests (as it would most likely give 404 anyways)
       app.should_not_receive :call
 
-      _, headers, body = Pebbles::Cors.new(app).call(request)
+      Amedia::Publication.should_receive(:find_by_domain).once.and_return(true)
+
+      _, headers, body = Amedia::Cors.new(app).call(request)
 
       headers['Access-Control-Allow-Credentials'].should be_truthy
       headers.should include 'Access-Control-Max-Age'
@@ -151,11 +127,11 @@ describe Pebbles::Cors do
                                           'HTTP_ACCESS_CONTROL_REQUEST_METHOD' => request_method,
                                           'HTTP_ACCESS_CONTROL_REQUEST_HEADERS' => request_headers
 
-      Pebblebed::Http.should_receive(:get).once.and_return distrusted_response
-
       app.should_not_receive :call
 
-      _, headers, body = Pebbles::Cors.new(app).call(request)
+      Amedia::Publication.should_receive(:find_by_domain).once.and_return(nil)
+
+      _, headers, body = Amedia::Cors.new(app).call(request)
 
       headers.should_not include 'Access-Control-Allow-Origin'
       headers.should_not include 'Access-Control-Allow-Credentials'
@@ -175,7 +151,7 @@ describe Pebbles::Cors do
           [200, {}, protected_data]
         end
 
-        m = Pebbles::Cors.new(app) do
+        m = Amedia::Cors.new(app) do
           true
         end
 
@@ -193,7 +169,7 @@ describe Pebbles::Cors do
           [200, {}, protected_data]
         end
 
-        m = Pebbles::Cors.new(app) do
+        m = Amedia::Cors.new(app) do
           false
         end
 
@@ -214,7 +190,7 @@ describe Pebbles::Cors do
           [200, {}, protected_data]
         end
 
-        m = Pebbles::Cors.new(app) do
+        m = Amedia::Cors.new(app) do
           []
         end
 
@@ -235,7 +211,7 @@ describe Pebbles::Cors do
         [200, {}, protected_data]
       end
 
-      m = Pebbles::Cors.new(app) do
+      m = Amedia::Cors.new(app) do
         ['client-domain.com']
       end
 

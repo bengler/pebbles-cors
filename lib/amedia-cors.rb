@@ -1,8 +1,7 @@
-require "pebbles-cors/version"
-require "pebblebed"
-require "dalli"
+require "amedia-cors/version"
+require "amedia/properties"
 
-module Pebbles
+module Amedia
   class Cors
 
     attr_accessor :cache_ttl
@@ -14,11 +13,13 @@ module Pebbles
     end
 
     def trusted_origin?(request)
-      # always apply cors-headers to requests coming from localhost
-      return true if request.origin_host == 'localhost'
-
-      # Check if the given origin host is allowed to do the request (or a subdomain of a trusted domain)
-      cached_host_trusts_origin_host?(request.host, request.origin_host)
+      if request.origin_host == 'localhost'
+        true
+      elsif @allows_origin_blk
+        @allows_origin_blk.call(request.host, request.origin_host) == true
+      else
+        !!Amedia::Publication.find_by_domain(request.origin_host)
+      end
     end
 
     def call(env)
@@ -67,31 +68,7 @@ module Pebbles
         "#{value},Origin"
       end
     end
-
-    def memcached
-      @memcached ||= ($memcached || Dalli::Client.new)
-    end
-
-    def host_trusts_origin_host?(host, origin_host)
-      if @allows_origin_blk
-        return @allows_origin_blk.call(host, origin_host) == true
-      end
-
-      begin
-        checkpoint = Pebblebed::Connector.new(nil, :host => host)['checkpoint']
-        checkpoint.get("/domains/#{host}/allows/#{origin_host}").allowed == true
-      rescue Exception
-        false
-      end
-    end
-
-    def cached_host_trusts_origin_host?(host, origin_host)
-      memcached.fetch("#{host}_trusts_#{origin_host}", cache_ttl) do
-        host_trusts_origin_host?(host, origin_host)
-      end
-    end
-
-  end
+ end
 
   private
   class CorsRequest < Rack::Request

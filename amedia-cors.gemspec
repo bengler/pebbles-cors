@@ -18,7 +18,6 @@ Gem::Specification.new do |gem|
   gem.add_development_dependency "rspec"
   gem.add_development_dependency "simplecov"
   gem.add_development_dependency "rack-test"
-  gem.add_development_dependency "amedia-properties"
 
   gem.add_runtime_dependency "rack"
   gem.add_runtime_dependency "amedia-properties"

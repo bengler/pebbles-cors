@@ -4,19 +4,16 @@ require "amedia/properties"
 module Amedia
   class Cors
 
-    attr_accessor :cache_ttl
-
-    def initialize(app, &blk)
+    def initialize(app, &block)
       @app = app
-      @allows_origin_blk = blk
-      @cache_ttl = 60*5 # in seconds
+      @allows_origin_block = block
     end
 
     def trusted_origin?(request)
       if request.origin_host == 'localhost'
         true
-      elsif @allows_origin_blk
-        @allows_origin_blk.call(request.host, request.origin_host) == true
+      elsif @allows_origin_block
+        @allows_origin_block.call(request.host, request.origin_host) == true
       else
         !!Amedia::Publication.find_by_domain(request.origin_host)
       end

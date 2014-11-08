@@ -20,7 +20,7 @@ describe Amedia::Cors do
       request = Rack::MockRequest.env_for "http://server-domain.dev/some/resource",
                                           'HTTP_ORIGIN' => "http://client-domain.com"
 
-      Amedia::Publication.should_receive(:find_by_domain).once.and_return(true)
+      Amedia::Publication.should_receive(:find_by_domain).with('client-domain.com').once.and_return(true)
 
       _, headers, body = Amedia::Cors.new(app).call(request)
 
@@ -70,7 +70,7 @@ describe Amedia::Cors do
       request = Rack::MockRequest.env_for "http://server-domain.dev/some/resource",
                                             'HTTP_ORIGIN' => "http://client-domain.com"
 
-      Amedia::Publication.should_receive(:find_by_domain).once.and_return(nil)
+      Amedia::Publication.should_receive(:find_by_domain).with('client-domain.com').once.and_return(nil)
 
       _, headers, body = Amedia::Cors.new(app).call(request)
 
@@ -101,7 +101,7 @@ describe Amedia::Cors do
       # Will not call the app on preflighted requests (as it would most likely give 404 anyways)
       app.should_not_receive :call
 
-      Amedia::Publication.should_receive(:find_by_domain).once.and_return(true)
+      Amedia::Publication.should_receive(:find_by_domain).with('client-domain.com').once.and_return(true)
 
       _, headers, body = Amedia::Cors.new(app).call(request)
 
@@ -129,7 +129,7 @@ describe Amedia::Cors do
 
       app.should_not_receive :call
 
-      Amedia::Publication.should_receive(:find_by_domain).once.and_return(nil)
+      Amedia::Publication.should_receive(:find_by_domain).with('disallowed-domain.com').once.and_return(nil)
 
       _, headers, body = Amedia::Cors.new(app).call(request)
 

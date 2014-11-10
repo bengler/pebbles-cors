@@ -1,6 +1,6 @@
-# Pebbles::Cors
+# Amedia::Cors
 
-Rack middleware for [CORS](http://www.w3.org/TR/cors/) handling in Pebbles.
+Rack middleware for [CORS](http://www.w3.org/TR/cors/) handling in Amedia ruby apps.
 
 For a request received with an "Origin" header, this middleware will query checkpoint to check whether the given origin
 is in the list of domains belonging to the realm of the specified origin (i.e. it is in the list of _trusted domains_).
@@ -10,14 +10,14 @@ processed normally.
 
 ## Requirements
 
-Pebbles::Cors uses memcached to store the list of trusted domains for a given origin. You will therefore need an instance of memcached
-running locally. Pebbles::Cors will look for a global variable called `$memcached`, or instantiate a new instance of Dalli::Client if that variable does not exists.
+Amedia::Cors sends requests to Gaia (using amedia-properties gem) to determine whether a host
+belongs to a known publication and can be trusted.
 
 ## Installation
 
 Add this line to your application's Gemfile:
 
-    gem 'pebbles-cors'
+    gem 'amedia-cors'
 
 And then execute:
 
@@ -25,10 +25,10 @@ And then execute:
 
 ## Usage
 ```ruby
-map "/api/my-pebble/v1" do
-  use Pebbles::Cors
+map "/api/my-app/v1" do
+  use Amedia::Cors
   
-  run MyPebbleV1
+  run MyAppV1
 end
 ```
 

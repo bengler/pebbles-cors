@@ -15,7 +15,6 @@ module Amedia
       elsif @allows_origin_block
         @allows_origin_block.call(request.host, request.origin_host) == true
       else
-        return false unless request.origin_host
         !!Amedia::Publication.find_by_domain(request.origin_host)
       end
     end
@@ -76,12 +75,15 @@ module Amedia
     # https://wiki.mozilla.org/Security/Origin#Origin_header_format
     def origin
       origin_header = env['HTTP_ORIGIN'] || env['HTTP_X_ORIGIN']
-      if origin_header
+      if origin_header && !origin_header.empty?
         begin
           URI.parse(origin_header)
           origin_header
-        rescue
-          LOGGER.debug "Invalid ORIGIN=#{origin} for ip=#{env['HTTP_X_REAL_IP']}, uri=#{env['REQUEST_URI']}, ua=#{env['HTTP_USER_AGENT']}" if defined?(LOGGER)
+        rescue => ex
+          if defined?(LOGGER)
+            LOGGER.add_context exception: ex if LOGGER.respond_to?(:add_context)
+            LOGGER.warn "Invalid ORIGIN=#{origin} for uri=#{env['REQUEST_URI']}, ua=#{env['HTTP_USER_AGENT']}"
+          end
           false
         end
       end

@@ -45,6 +45,22 @@ describe Amedia::Cors do
       body.should eq protected_data
     end
 
+    it 'Ignores requests with "Origin" header with empty string' do
+
+      app = lambda do |env|
+        [200, {}, protected_data]
+      end
+
+      request = Rack::MockRequest.env_for 'http://host-domain.dev/some/resource',
+                                          'HTTP_ORIGIN' => ''
+
+      Amedia::Cors.new(app).call(request)
+
+      _, headers, body = Amedia::Cors.new(app).call(request)
+      headers.should_not include 'Access-Control-Allow-Origin'
+      body.should eq protected_data
+    end
+
     it 'Ignores requests with invalid "Origin" header' do
 
       app = lambda do |env|

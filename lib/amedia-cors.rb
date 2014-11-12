@@ -15,6 +15,7 @@ module Amedia
       elsif @allows_origin_block
         @allows_origin_block.call(request.host, request.origin_host) == true
       else
+        return false unless request.origin_host
         !!Amedia::Publication.find_by_domain(request.origin_host)
       end
     end
